@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NAKUR</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --s1: #111111;
+      --s2: #1c1c1e;
+      --s3: #2c2c2e;
+      --t1: #ffffff;
+      --t2: #e5e5e7;
+      --line: rgba(255, 255, 255, 0.1);
+      --radius: 18px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --tg-extra-top: 36px;
+      --shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--t1); min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; overflow: hidden; }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(1200px 650px at 10% -8%, rgba(255, 255, 255, 0.055), transparent 55%),
+        radial-gradient(1000px 600px at 100% 0%, rgba(255, 255, 255, 0.038), transparent 60%);
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: calc(var(--safe-top) + var(--tg-extra-top));
+      padding-bottom: calc(var(--safe-bottom) + 12px);
+    }
+
+    .splash {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: #000;
+      display: grid;
+      place-items: center;
+      transition: opacity 520ms var(--ease-ios), transform 520ms var(--ease-ios), visibility 0ms linear 520ms;
+    }
+    .splash.hide { opacity: 0; transform: scale(1.03); visibility: hidden; }
+    .logo {
+      font-size: clamp(42px, 13vw, 72px);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: scale(0.92);
+      filter: blur(8px);
+      position: relative;
+      animation: logoIn 1700ms var(--ease-ios) forwards;
+    }
+    .logo::after {
+      content: "";
+      position: absolute;
+      left: -58%;
+      top: -18%;
+      bottom: -18%;
+      width: 38%;
+      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+      filter: blur(5px);
+      animation: sweep 1450ms 240ms var(--ease-ios) forwards;
+    }
+    @keyframes logoIn {
+      0% { opacity: 0; transform: scale(0.92); filter: blur(10px); }
+      50% { opacity: 1; transform: scale(1.01); filter: blur(0.6px); }
+      100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+    @keyframes sweep { from { left: -58%; } to { left: 116%; } }
+
+    .top {
+      padding: 0 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .top-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px;
+    }
+    .brand { font-size: 20px; letter-spacing: 0.16em; font-weight: 650; }
+    .status {
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+      padding: 7px 11px;
+      font-size: 12px;
+      color: var(--t2);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(10px);
+    }
+
+    .search-wrap {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,0.085), rgba(255,255,255,0.02));
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      height: 44px;
+      transition: border-color 220ms ease, transform 220ms ease;
+    }
+    .search-wrap:focus-within { border-color: rgba(255,255,255,0.2); transform: translateY(-1px); }
+    .search-input {
+      width: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--t1);
+      font-size: 14px;
+      letter-spacing: 0.01em;
+    }
+    .search-input::placeholder { color: #999ba0; }
+
+    .tabs {
+      margin-top: 2px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.01));
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      backdrop-filter: blur(13px);
+    }
+    .tab {
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--t2);
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 560;
+      transition: 240ms var(--ease-ios);
+    }
+    .tab.active {
+      color: var(--t1);
+      background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    }
+
+    .warning {
+      margin: 10px 12px 0;
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.35;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: linear-gradient(145deg, rgba(255,255,255,0.11), rgba(255,255,255,0.03));
+      padding: 10px 11px;
+    }
+    .warning.show { display: flex; animation: rise 320ms var(--ease-ios); }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .views {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .view {
+      position: absolute;
+      inset: 12px;
+      overflow: auto;
+      padding-bottom: 90px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(14px) scale(0.99);
+      transition: 300ms var(--ease-ios);
+    }
+    .view.active { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); }
+
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+    .card {
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      transition: transform 250ms var(--ease-ios), border-color 250ms ease;
+    }
+    .card:active { transform: scale(0.988); border-color: rgba(255,255,255,0.2); }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: linear-gradient(145deg, var(--s2), var(--s3));
+      display: grid;
+      place-items: center;
+      font-weight: 650;
+      color: #f7f7f7;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .meta { min-width: 0; display: grid; gap: 5px; }
+    .name {
+      font-size: 15px;
+      font-weight: 580;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tg-name {
+      font-size: 12px;
+      color: #babcc1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stats { display: flex; gap: 6px; flex-wrap: wrap; }
+    .stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: var(--t2);
+      font-size: 12px;
+      padding: 5px 8px;
+    }
+
+    .actions { display: flex; align-items: center; gap: 7px; }
+    .vote-btn {
+      width: 33px;
+      height: 33px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.11);
+      background: rgba(255,255,255,0.05);
+      color: var(--t1);
+      display: grid;
+      place-items: center;
+      transition: transform 240ms var(--ease-ios), background 220ms ease, box-shadow 220ms ease;
+      position: relative;
+      overflow: hidden;
+      border-width: 1px;
+    }
+    .vote-btn.hit {
+      transform: scale(1.1);
+      background: rgba(255,255,255,0.13);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    }
+    .vote-btn.shake { animation: shake 320ms ease; }
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      50% { transform: translateX(2px); }
+      75% { transform: translateX(-1px); }
+      100% { transform: translateX(0); }
+    }
+    .score {
+      font-size: 15px;
+      font-weight: 650;
+      min-width: 45px;
+      text-align: right;
+      transition: transform 220ms ease;
+    }
+    .score.bump { transform: scale(1.12); }
+
+    .board-group { display: grid; gap: 14px; }
+    .title { font-size: 16px; font-weight: 620; padding-left: 2px; }
+    .hero-grid { display: grid; gap: 10px; }
+    .hero {
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.025));
+      box-shadow: var(--shadow);
+      padding: 13px;
+      display: grid;
+      grid-template-columns: auto auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .rank {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      display: grid;
+      place-items: center;
+      color: var(--t2);
+      font-size: 13px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #a6a8ad;
+      font-size: 12px;
+      padding: 26px 0 90px;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms ease;
+      backdrop-filter: blur(2px);
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 41;
+      height: 70dvh;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-bottom: 0;
+      background: linear-gradient(160deg, rgba(30,30,32,0.95), rgba(12,12,12,0.98));
+      backdrop-filter: blur(20px);
+      box-shadow: 0 -28px 70px rgba(0, 0, 0, 0.55);
+      transform: translateY(100%);
+      transition: transform 360ms var(--ease-ios);
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      overflow: hidden;
+    }
+    .sheet.open { transform: translateY(0); }
+
+    .grabber {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.22);
+      margin: 8px auto 6px;
+    }
+    .sheet-head {
+      padding: 2px 14px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sheet-content {
+      overflow: auto;
+      padding: 0 14px 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .comment-list { display: grid; gap: 8px; }
+    .comment {
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.03);
+      padding: 9px 10px;
+      display: grid;
+      gap: 4px;
+    }
+    .comment-author { font-size: 12px; color: #d8d8da; }
+    .comment-text { font-size: 13px; color: #f5f5f5; line-height: 1.34; white-space: pre-wrap; }
+
+    .comment-form {
+      padding: 10px 14px calc(10px + var(--safe-bottom));
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: grid;
+      gap: 8px;
+      background: rgba(0,0,0,0.25);
+    }
+    .input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.04);
+      color: var(--t1);
+      min-height: 70px;
+      resize: none;
+      outline: none;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .row { display: flex; gap: 8px; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      color: var(--t1);
+      height: 38px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 560;
+      transition: transform 220ms var(--ease-ios), background 220ms ease;
+    }
+    .btn:active { transform: scale(0.98); background: rgba(255,255,255,0.12); }
+    .btn.primary { background: linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06)); }
+    .confirm {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    .confirm.open { opacity: 1; pointer-events: auto; }
+    .confirm-card {
+      width: min(92vw, 360px);
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: linear-gradient(160deg, rgba(40,40,44,0.92), rgba(20,20,22,0.95));
+      box-shadow: 0 26px 60px rgba(0,0,0,0.55);
+      padding: 14px;
+      animation: rise 260ms var(--ease-ios);
+      display: grid;
+      gap: 10px;
+    }
+    .confirm-title { font-size: 16px; font-weight: 620; }
+    .confirm-text { font-size: 13px; color: var(--t2); line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <div class="splash" id="splash"><div class="logo">NAKUR</div></div>
+
+  <main class="app" id="app" aria-hidden="true">
+    <header class="top">
+      <div class="top-line">
+        <div class="brand">NAKUR</div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <label class="search-wrap" for="searchInput">
+        <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M20 20l-3.1-3.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input id="searchInput" class="search-input" placeholder="Поиск по username" autocomplete="off">
+      </label>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="users">Все участники</button>
+        <button class="tab" data-tab="rating">Таблицы рейтинга</button>
+      </nav>
+    </header>
+
+    <div class="warning" id="warning">
+      <svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 3L2.8 19h18.4L12 3z" stroke="currentColor" stroke-width="1.7"/><path d="M12 9v5.5M12 17.5h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <div><strong>Внимание.</strong> Чрезмерная активность оценки может привести к автоматическому бану.</div>
+    </div>
+
+    <section class="views">
+      <div class="view active" id="view-users">
+        <div id="usersList" class="list"></div>
+        <div id="usersEmpty" class="empty" hidden>Пользователи не найдены</div>
+      </div>
+      <div class="view" id="view-rating">
+        <div class="board-group">
+          <div class="title">Красавчики</div>
+          <div id="topList" class="hero-grid"></div>
+          <div class="title">Хуесосы</div>
+          <div id="bottomList" class="hero-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <section class="sheet" id="sheet">
+    <div class="grabber"></div>
+    <div class="sheet-head" id="sheetHead"></div>
+    <div class="sheet-content">
+      <div class="title">Комментарии</div>
+      <div id="commentList" class="comment-list"></div>
+      <div id="commentEmpty" class="empty" hidden>Комментариев пока нет</div>
+    </div>
+    <form class="comment-form" id="commentForm">
+      <textarea id="commentInput" class="input" maxlength="280" placeholder="Оставьте комментарий"></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="closeSheetBtn">Закрыть</button>
+        <button type="submit" class="btn primary" id="sendCommentBtn">Оставить комментарий</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="confirm" id="confirmPopup">
+    <div class="confirm-card">
+      <div class="confirm-title">Подтверждение комментария</div>
+      <div class="confirm-text">Комментарий можно оставить только один раз для этого пользователя. Изменить его нельзя.</div>
+      <div class="row">
+        <button type="button" class="btn" id="confirmCancelBtn">Отмена</button>
+        <button type="button" class="btn primary" id="confirmOkBtn">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "https://nacur.onrender.com";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    const icons = {
+      like: '<svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 11H10v8H7.5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 7.5 11zM11 19v-7.2l2.8-4.7A1.7 1.7 0 0 1 17 8.5v2.4h2.5a1.6 1.6 0 0 1 1.57 1.92l-1.15 5.35A1.9 1.9 0 0 1 18.1 19H11z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+      dislike: '<svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 5H10v8H7.5A1.5 1.5 0 0 0 6 14.5v5A1.5 1.5 0 0 0 7.5 21H10M11 5v7.2l2.8 4.7A1.7 1.7 0 0 0 17 15.5v-2.4h2.5a1.6 1.6 0 0 0 1.57-1.92l-1.15-5.35A1.9 1.9 0 0 0 18.1 5H11z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+      shield: '<svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 3.4l7 3v5.1c0 4.3-2.8 7.7-7 9.1-4.2-1.4-7-4.8-7-9.1V6.4l7-3z" stroke="currentColor" stroke-width="1.6"/></svg>'
+    };
+
+    const state = {
+      me: null,
+      users: [],
+      usersFiltered: [],
+      top: [],
+      bottom: [],
+      tab: "users",
+      search: "",
+      selectedUser: null,
+      canComment: false,
+      confirmPending: false
+    };
+
+    init();
+
+    function init() {
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.disableVerticalSwipes();
+        tg.setHeaderColor("#000000");
+        tg.setBackgroundColor("#000000");
+        tg.MainButton.hide();
+      }
+      state.me = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: "local-user", username: "local_user", first_name: "Local" };
+      bindUI();
+      bootSplash();
+      loadAll();
+    }
+
+    function bindUI() {
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.tab === btn.dataset.tab) return;
+          state.tab = btn.dataset.tab;
+          hapticSelection();
+          document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === btn));
+          document.getElementById("view-users").classList.toggle("active", state.tab === "users");
+          document.getElementById("view-rating").classList.toggle("active", state.tab === "rating");
+        });
+      });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        state.search = String(e.target.value || "").trim().toLowerCase();
+        filterUsers();
+        renderUsers();
+      });
+
+      document.getElementById("sheetBackdrop").addEventListener("click", closeSheet);
+      document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
+      document.getElementById("commentForm").addEventListener("submit", onCommentSubmit);
+      document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+      document.getElementById("confirmOkBtn").addEventListener("click", proceedCommentSend);
+    }
+
+    function bootSplash() {
+      hapticImpact("light");
+      setTimeout(() => hapticImpact("medium"), 260);
+      setTimeout(() => {
+        document.getElementById("splash").classList.add("hide");
+        document.getElementById("app").setAttribute("aria-hidden", "false");
+      }, 1750);
+    }
+
+    async function loadAll() {
+      try {
+        setStatus("Синхронизация");
+        await fetch(`${API_BASE}/api/telegram/sync`, { method: "POST" }).catch(() => null);
+        const [usersRes, boardRes] = await Promise.all([
+          fetch(`${API_BASE}/api/users`),
+          fetch(`${API_BASE}/api/leaderboard`)
+        ]);
+        if (!usersRes.ok || !boardRes.ok) throw new Error("API не отвечает");
+
+        const usersData = await usersRes.json();
+        const boardData = await boardRes.json();
+
+        state.users = Array.isArray(usersData.users) ? usersData.users : [];
+        state.top = Array.isArray(boardData.top) ? boardData.top : [];
+        state.bottom = Array.isArray(boardData.bottom) ? boardData.bottom : [];
+        filterUsers();
+        renderUsers();
+        renderBoards();
+        setStatus("Готово");
+      } catch (error) {
+        setStatus("Ошибка сети");
+      }
+    }
+
+    function filterUsers() {
+      if (!state.search) {
+        state.usersFiltered = [...state.users];
+        return;
+      }
+      state.usersFiltered = state.users.filter((u) => {
+        const username = String(u.username || "").toLowerCase();
+        return username.includes(state.search);
+      });
+    }
+
+    function renderUsers() {
+      const root = document.getElementById("usersList");
+      const empty = document.getElementById("usersEmpty");
+      root.innerHTML = "";
+
+      if (!state.usersFiltered.length) {
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+
+      state.usersFiltered.forEach((user) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          ${renderAvatar(user)}
+          <div class="meta">
+            <div class="name">@${sanitize(user.username || "user")}</div>
+            <div class="tg-name">${sanitize(user.telegram_name || user.username || "")}</div>
+            <div class="stats">
+              <span class="stat">${icons.like}<span>${Number(user.likes || 0)}</span></span>
+              <span class="stat">${icons.dislike}<span>${Number(user.dislikes || 0)}</span></span>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="vote-btn" data-vote="like" type="button">${icons.like}</button>
+            <button class="vote-btn" data-vote="dislike" type="button">${icons.dislike}</button>
+            <div class="score">${Number(user.score || 0)}</div>
+          </div>
+        `;
+
+        const like = card.querySelector('[data-vote="like"]');
+        const dislike = card.querySelector('[data-vote="dislike"]');
+        const score = card.querySelector(".score");
+
+        like.addEventListener("click", (event) => {
+          event.stopPropagation();
+          sendVote(user, "like", like, score);
+        });
+        dislike.addEventListener("click", (event) => {
+          event.stopPropagation();
+          sendVote(user, "dislike", dislike, score);
+        });
+
+        card.addEventListener("click", () => openProfileSheet(user));
+        root.appendChild(card);
+      });
+    }
+
+    function renderBoards() {
+      const topRoot = document.getElementById("topList");
+      const bottomRoot = document.getElementById("bottomList");
+      topRoot.innerHTML = "";
+      bottomRoot.innerHTML = "";
+
+      if (!state.top.length) {
+        topRoot.innerHTML = '<div class="empty">Нет данных</div>';
+      } else {
+        state.top.forEach((user, i) => topRoot.appendChild(renderBoardItem(user, i + 1)));
+      }
+
+      if (!state.bottom.length) {
+        bottomRoot.innerHTML = '<div class="empty">Нет данных</div>';
+      } else {
+        state.bottom.forEach((user, i) => bottomRoot.appendChild(renderBoardItem(user, i + 1)));
+      }
+    }
+
+    function renderBoardItem(user, rank) {
+      const el = document.createElement("article");
+      el.className = "hero";
+      el.innerHTML = `
+        <div class="rank">${rank}</div>
+        ${renderAvatar(user)}
+        <div class="meta"><div class="name">@${sanitize(user.username || "user")}</div><div class="tg-name">${sanitize(user.telegram_name || "")}</div></div>
+        <div class="score">${Number(user.score || 0)}</div>
+      `;
+      el.addEventListener("click", () => openProfileSheet(user));
+      return el;
+    }
+
+    async function sendVote(user, type, btn, scoreEl) {
+      if (!state.me || !state.me.id) return;
+      hapticImpact(type === "like" ? "light" : "medium");
+      btn.classList.add("hit");
+      if (type === "dislike") btn.classList.add("shake");
+      scoreEl.classList.add("bump");
+      setTimeout(() => {
+        btn.classList.remove("hit");
+        btn.classList.remove("shake");
+        scoreEl.classList.remove("bump");
+      }, 340);
+
+      try {
+        const payload = {
+          voterTelegramId: String(state.me.id),
+          voterUsername: state.me.username || `user_${state.me.id}`,
+          voterTelegramName: buildTelegramName(state.me),
+          voterAvatar: getTelegramAvatar(state.me),
+          targetTelegramId: String(user.telegram_id),
+          targetUsername: user.username,
+          targetTelegramName: user.telegram_name,
+          targetAvatar: user.avatar,
+          type
+        };
+        const res = await fetch(`${API_BASE}/api/vote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) {
+          if (data.warning) showWarning();
+          setStatus(data.message || "Голос не принят");
+          return;
+        }
+        if (data.warning) showWarning();
+        await loadAll();
+      } catch (_error) {
+        setStatus("Ошибка сети");
+      }
+    }
+
+    async function openProfileSheet(user) {
+      state.selectedUser = user;
+      hapticSelection();
+      document.getElementById("sheetHead").innerHTML = `
+        ${renderAvatar(user)}
+        <div class="meta">
+          <div class="name">@${sanitize(user.username || "user")}</div>
+          <div class="tg-name">${sanitize(user.telegram_name || user.username || "")}</div>
+        </div>
+        <div class="score">${Number(user.score || 0)}</div>
+      `;
+      document.getElementById("commentInput").value = "";
+      document.getElementById("commentList").innerHTML = "";
+      document.getElementById("commentEmpty").hidden = true;
+
+      document.getElementById("sheetBackdrop").classList.add("open");
+      document.getElementById("sheet").classList.add("open");
+
+      await loadProfileComments(user);
+    }
+
+    function closeSheet() {
+      document.getElementById("sheetBackdrop").classList.remove("open");
+      document.getElementById("sheet").classList.remove("open");
+      state.selectedUser = null;
+      state.canComment = false;
+    }
+
+    async function loadProfileComments(user) {
+      if (!state.me || !state.me.id) return;
+      try {
+        const url = `${API_BASE}/api/user-profile?telegramId=${encodeURIComponent(String(user.telegram_id))}&viewerTelegramId=${encodeURIComponent(String(state.me.id))}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error("profile fail");
+
+        const comments = Array.isArray(data.comments) ? data.comments : [];
+        state.canComment = Boolean(data.canComment);
+        renderComments(comments);
+        updateCommentFormAccess();
+      } catch (_error) {
+        renderComments([]);
+        state.canComment = false;
+        updateCommentFormAccess();
+      }
+    }
+
+    function renderComments(comments) {
+      const list = document.getElementById("commentList");
+      const empty = document.getElementById("commentEmpty");
+      list.innerHTML = "";
+      if (!comments.length) {
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      comments.forEach((item) => {
+        const el = document.createElement("article");
+        el.className = "comment";
+        el.innerHTML = `
+          <div class="comment-author">@${sanitize(item.authorUsername || "user")} · ${formatDate(item.createdAt)}</div>
+          <div class="comment-text">${sanitize(item.text || "")}</div>
+        `;
+        list.appendChild(el);
+      });
+    }
+
+    function updateCommentFormAccess() {
+      const input = document.getElementById("commentInput");
+      const btn = document.getElementById("sendCommentBtn");
+      if (state.canComment) {
+        input.disabled = false;
+        btn.disabled = false;
+        btn.textContent = "Оставить комментарий";
+      } else {
+        input.disabled = true;
+        btn.disabled = true;
+        btn.textContent = "Комментарий уже оставлен";
+      }
+    }
+
+    async function onCommentSubmit(event) {
+      event.preventDefault();
+      if (!state.selectedUser || !state.canComment) return;
+      const text = String(document.getElementById("commentInput").value || "").trim();
+      if (!text) {
+        setStatus("Введите текст комментария");
+        return;
+      }
+      state.confirmPending = true;
+      document.getElementById("confirmPopup").classList.add("open");
+      hapticImpact("light");
+    }
+
+    function closeConfirm() {
+      state.confirmPending = false;
+      document.getElementById("confirmPopup").classList.remove("open");
+    }
+
+    async function proceedCommentSend() {
+      if (!state.confirmPending || !state.selectedUser || !state.canComment) {
+        closeConfirm();
+        return;
+      }
+      closeConfirm();
+      const text = String(document.getElementById("commentInput").value || "").trim();
+      if (!text) return;
+
+      try {
+        const payload = {
+          authorTelegramId: String(state.me.id),
+          authorUsername: state.me.username || `user_${state.me.id}`,
+          authorTelegramName: buildTelegramName(state.me),
+          authorAvatar: getTelegramAvatar(state.me),
+          targetTelegramId: String(state.selectedUser.telegram_id),
+          targetUsername: state.selectedUser.username,
+          targetTelegramName: state.selectedUser.telegram_name,
+          targetAvatar: state.selectedUser.avatar,
+          text
+        };
+        const res = await fetch(`${API_BASE}/api/comment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) {
+          setStatus(data.message || "Комментарий не отправлен");
+          return;
+        }
+        hapticImpact("medium");
+        state.canComment = false;
+        renderComments(Array.isArray(data.comments) ? data.comments : []);
+        updateCommentFormAccess();
+        document.getElementById("commentInput").value = "";
+      } catch (_error) {
+        setStatus("Ошибка сети");
+      }
+    }
+
+    function showWarning() {
+      document.getElementById("warning").classList.add("show");
+      if (tg && tg.MainButton) {
+        tg.MainButton.setText("Понял");
+        tg.MainButton.show();
+        tg.MainButton.onClick(() => {
+          document.getElementById("warning").classList.remove("show");
+          tg.MainButton.hide();
+        });
+      }
+      hapticImpact("medium");
+    }
+
+    function hapticImpact(style) {
+      if (!tg || !tg.HapticFeedback) return;
+      try { tg.HapticFeedback.impactOccurred(style || "light"); } catch (_error) {}
+    }
+
+    function hapticSelection() {
+      if (!tg || !tg.HapticFeedback) return;
+      try { tg.HapticFeedback.selectionChanged(); } catch (_error) {}
+    }
+
+    function renderAvatar(user) {
+      if (user.avatar) {
+        return `<div class="avatar"><img src="${sanitize(user.avatar)}" alt=""></div>`;
+      }
+      const initials = String(user.username || "U").replace("@", "").slice(0, 2).toUpperCase() || "U";
+      return `<div class="avatar">${sanitize(initials)}</div>`;
+    }
+
+    function setStatus(text) {
+      document.getElementById("status").innerHTML = `${icons.shield}<span>${sanitize(text)}</span>`;
+    }
+
+    function sanitize(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function formatDate(ts) {
+      const date = new Date(Number(ts || Date.now()));
+      return new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(date);
+    }
+
+    function buildTelegramName(user) {
+      const first = String(user.first_name || "").trim();
+      const last = String(user.last_name || "").trim();
+      const full = `${first} ${last}`.trim();
+      return full || String(user.username || "");
+    }
+
+    function getTelegramAvatar(user) {
+      return String(user.photo_url || user.photoUrl || "").trim();
+    }
+  </script>
+</body>
+</html>
+
